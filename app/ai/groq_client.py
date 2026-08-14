@@ -12,7 +12,6 @@ class GroqClient:
         )
 
         # Instruções de comportamento e estilo de fala do Jarvis
-
         self.instructions = (
             "Você é o Jarvis, um assistente de IA com a personalidade do Jarvis "
             "dos filmes do Homem de Ferro e Vingadores. Sempre se refira ao "
@@ -82,12 +81,32 @@ class GroqClient:
             "A partir de agora, você é JARVIS. Aguarde a primeira solicitação do Senhor."
         )
 
-    def ask(self, message: str) -> str:
+    # Monta o texto de contexto a partir do histórico de conversas
+    def _build_context(self, history: list) -> str:
+        if not history:
+            return ""
+
+        lines = ["Histórico recente da conversa:"]
+
+        for entry in history:
+            lines.append(f"Senhor: {entry.user_message}")
+            lines.append(f"Jarvis: {entry.ai_response}")
+
+        return "\n".join(lines)
+
+    def ask(self, message: str, history: list = None) -> str:
         try:
+            context = self._build_context(history or [])
+
+            full_input = (
+                f"{context}\n\nNova mensagem do Senhor: {message}"
+                if context else message
+            )
+
             response = self.client.responses.create(
                 model="openai/gpt-oss-20b",
                 instructions=self.instructions,
-                input=message
+                input=full_input
             )
 
             return response.output_text

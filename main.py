@@ -2,6 +2,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 from app.ui.jarvis_window import MainWindow
+from app.memory.database import init_db
 
 def main():
     print("=== TESTE ====")
@@ -15,6 +16,8 @@ def main():
 
     print("Tamanho: ", window.size())
     print("Título: ", window.windowTitle())
+
+    init_db()
 
     window.show()
 
