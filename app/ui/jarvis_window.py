@@ -103,12 +103,21 @@ class MainWindow(QMainWindow):
         # Toca a saudação ao abrir
         self._play_greeting()
 
+        # Coloca a janela em tela cheia
+        self.showFullScreen()
+
+    # Permite sair da tela cheia pressionando Esc
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key.Key_Escape:
+            self.showNormal()
+        super().keyPressEvent(event)
+
     # Configura o player de vídeo de fundo, em loop infinito
     def _setup_background_video(self, video_path: str):
         self.video_sink = QVideoSink()
 
         self.video_audio_output = QAudioOutput()
-        self.video_audio_output.setVolume(0.0)  # fundo mudo
+        self.video_audio_output.setVolume(0.80)  # fundo mudo
 
         self.video_player = QMediaPlayer()
         self.video_player.setAudioOutput(self.video_audio_output)
