@@ -1,0 +1,2 @@
+GROQ_API_KEY = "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"
+FISH_API_KEY = "sk-fish-Rv2Z83pHo0pXwo_yXgeHYa5Ag8XQ6BrN_jL7qbwjlM4"
