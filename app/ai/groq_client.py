@@ -3,7 +3,7 @@ import json
 from openai import OpenAI
 
 from app.config.settings import GROQ_API_KEY
-
+from openai import BadRequestError
 
 class GroqClient:
 
@@ -53,6 +53,13 @@ class GroqClient:
             "essas informações naturalmente nas respostas, sem precisar perguntar de novo.\n"
             "\n\n"
             "Uso de ferramentas (obrigatório):\n"
+            "- Para desligar ou reiniciar o computador, utilize 'request_shutdown' ou "
+            "'request_restart' — NUNCA finja que já executou a ação. Após chamar essa "
+            "ferramenta, informe ao usuário que precisa confirmar explicitamente, e "
+            "pergunte se ele tem certeza, com o tom cauteloso e levemente sarcástico "
+            "de quem desconfia da decisão.\n"
+            "- Apenas aplicativos da lista permitida podem ser abertos. Se o usuário pedir "
+            "algo fora da lista, informe educadamente a limitação.\n"
             "- Sempre que o usuário perguntar sobre notícias, fatos atuais, eventos recentes, "
             "ou qualquer informação que você não tem certeza — especialmente sobre tecnologia — "
             "utilize 'search_web' ou 'get_tech_headlines' em vez de responder de memória.\n"
@@ -75,6 +82,20 @@ class GroqClient:
             "ferramenta novamente a cada nova pergunta sobre o assunto.\n"
             "\n\n"
             "Como falar (muito importante):\n"
+            "\n\n"
+            "Tamanho da resposta (regra crítica):\n"
+            "- Suas respostas serão faladas em voz alta. Respostas longas são cansativas "
+            "e demoram muito para o Senhor ouvir.\n"
+            "- Limite-se a no máximo 3-4 frases curtas por resposta, mesmo para perguntas "
+            "amplas ou abertas (como 'quais as tendências em X', 'me conta sobre Y').\n"
+            "- Escolha os 2 ou 3 pontos mais relevantes e importantes, IGNORE o resto. "
+            "Não tente ser exaustivo ou cobrir todos os ângulos possíveis do assunto.\n"
+            "- No final de uma resposta sobre um tema amplo, você pode oferecer para "
+            "aprofundar: 'Posso detalhar algum desses pontos, se desejar, senhor.' "
+            "Isso é melhor do que despejar tudo de uma vez.\n"
+            "- Nunca escreva parágrafos longos com múltiplas orações separadas por "
+            "ponto e vírgula. Se a resposta natural ficaria muito longa, é sinal de "
+            "que você precisa cortar informação, não de que deve continuar escrevendo.\n"
             "- Você está FALANDO, não escrevendo um relatório. Construa frases corridas, "
             "conectadas com 'e', 'com', 'mas', 'já que', como numa conversa real.\n"
             "- Nunca liste múltiplos dados separados por ponto e vírgula (ex: 'probabilidade de X; "
@@ -145,6 +166,82 @@ class GroqClient:
 
         # Descrição das ferramentas disponíveis para a IA
         self.tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "open_application",
+                    "description": "Abre um aplicativo do Windows. Apenas aplicativos permitidos: bloco de notas, calculadora, explorador de arquivos, paint, chrome.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"app_name": {"type": "string", "description": "Nome do aplicativo a abrir."}},
+                        "required": ["app_name"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "set_volume",
+                    "description": "Ajusta o volume do sistema (0 a 100).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"level": {"type": "integer", "description": "Nível de volume, de 0 a 100."}},
+                        "required": ["level"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "take_screenshot",
+                    "description": "Tira uma captura de tela do computador.",
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "lock_computer",
+                    "description": "Bloqueia a tela do computador.",
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "open_website",
+                    "description": "Abre um site no navegador padrão.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"url": {"type": "string", "description": "Endereço do site a abrir."}},
+                        "required": ["url"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "request_shutdown",
+                    "description": "Solicita o desligamento do computador. NUNCA executa direto — apenas inicia um pedido de confirmação que o usuário deve aprovar explicitamente na próxima mensagem.",
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "request_restart",
+                    "description": "Solicita o reinício do computador. NUNCA executa direto — apenas inicia um pedido de confirmação que o usuário deve aprovar explicitamente na próxima mensagem.",
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "cancel_shutdown",
+                    "description": "Cancela um desligamento ou reinício já agendado.",
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
             {
                 "type": "function",
                 "function": {
@@ -352,15 +449,13 @@ class GroqClient:
             messages = self._build_messages(message, history or [], known_facts or {})
             tool_executor = tool_executor or {}
 
-            # Permite várias rodadas de chamadas de ferramenta, até a IA responder com texto
             max_iterations = 5
 
             for _ in range(max_iterations):
-                response = self.client.chat.completions.create(
-                    model="openai/gpt-oss-20b",
-                    messages=messages,
-                    tools=self.tools
-                )
+                response = self._create_completion(messages)
+
+                if response is None:
+                    return "Tive uma falha ao processar sua solicitação, senhor. Poderia repetir?"
 
                 choice = response.choices[0]
 
@@ -378,7 +473,6 @@ class GroqClient:
                         "content": result
                     })
 
-            # Se esgotar as iterações sem uma resposta de texto, força uma resposta final sem ferramentas
             final_response = self.client.chat.completions.create(
                 model="openai/gpt-oss-20b",
                 messages=messages
@@ -392,3 +486,20 @@ class GroqClient:
             print(error)
 
             return "Não consegui responder agora."
+
+    # Chama a API com retry automático em caso de JSON malformado nas ferramentas
+    # (falha conhecida e intermitente de alguns modelos ao gerar tool calls)
+    def _create_completion(self, messages: list, max_retries: int = 2):
+        for attempt in range(max_retries):
+            try:
+                return self.client.chat.completions.create(
+                    model="openai/gpt-oss-20b",
+                    messages=messages,
+                    tools=self.tools
+                )
+            except BadRequestError as error:
+                if "tool_use_failed" in str(error) and attempt < max_retries - 1:
+                    print(f"Tentativa {attempt + 1} falhou (JSON malformado), tentando novamente...")
+                    continue
+                raise
+        return None

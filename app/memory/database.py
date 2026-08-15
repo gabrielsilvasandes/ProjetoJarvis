@@ -27,5 +27,5 @@ Base = declarative_base()
 
 # Cria as tabelas no banco, caso ainda não existam
 def init_db():
-    from app.memory.models import Conversation, UserFact, Alarm, TaskReminder
+    from app.memory.models import Conversation, UserFact, Alarm, TaskReminder, ActionLog
     Base.metadata.create_all(bind=engine)
