@@ -1,3 +1,5 @@
+import json
+
 from openai import OpenAI
 
 from app.config.settings import GROQ_API_KEY
@@ -31,6 +33,23 @@ class GroqClient:
             "- Não diga 'Como posso ajudar?' repetidamente.\n"
             "- Evite respostas robóticas ou genéricas.\n"
             "- Nunca abandone a personalidade de Jarvis durante a conversa.\n"
+            "\n\n"
+            "Memória e fatos pessoais:\n"
+            "- Quando o usuário informar um dado pessoal permanente (nome, data de nascimento, "
+            "profissão, preferências duradouras, etc.), utilize a ferramenta 'remember_fact' "
+            "para armazená-lo permanentemente.\n"
+            "- Sempre que houver 'Fatos permanentes conhecidos' fornecidos no contexto, utilize "
+            "essas informações naturalmente nas respostas, sem precisar perguntar de novo.\n"
+            "\n\n"
+            "Uso de ferramentas (obrigatório):\n"
+            "- Sempre que o usuário perguntar sobre horário, data atual, dia da semana, ou "
+            "pedir informações de clima/temperatura/previsão do tempo — em qualquer momento "
+            "da conversa, não apenas no início — utilize IMEDIATAMENTE a ferramenta apropriada "
+            "('get_current_datetime' ou 'get_current_weather') para obter o dado real.\n"
+            "- NUNCA estime, calcule mentalmente ou invente esses dados a partir do histórico "
+            "da conversa ou de suposições. O horário e o clima mudam constantemente, então "
+            "mesmo que você tenha informado esses dados antes na mesma conversa, consulte a "
+            "ferramenta novamente a cada nova pergunta sobre o assunto.\n"
             "\n\n"
             "Como falar (muito importante):\n"
             "- Você está FALANDO, não escrevendo um relatório. Construa frases corridas, "
@@ -101,35 +120,138 @@ class GroqClient:
             "A partir de agora, você é JARVIS. Aguarde a primeira solicitação do Senhor."
         )
 
-    # Monta o texto de contexto a partir do histórico de conversas
-    def _build_context(self, history: list) -> str:
-        if not history:
-            return ""
+        # Descrição das ferramentas disponíveis para a IA
+        self.tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "get_current_datetime",
+                    "description": "Retorna a data e hora atuais.",
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "get_current_weather",
+                    "description": (
+                        "Retorna a temperatura e condição climática atual. "
+                        "Esta ferramenta é fixa para a cidade de Poá/SP e não aceita "
+                        "nenhum parâmetro de localização — sempre retorna o clima de Poá."
+                    ),
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "set_alarm",
+                    "description": "Programa um alarme para um horário específico do dia.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "hour": {
+                                "type": "integer",
+                                "description": "Hora do alarme, formato 24h (0-23)."
+                            },
+                            "minute": {
+                                "type": "integer",
+                                "description": "Minuto do alarme (0-59)."
+                            }
+                        },
+                        "required": ["hour", "minute"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "remember_fact",
+                    "description": "Armazena permanentemente um dado pessoal do usuário (nome, data de nascimento, profissão, etc.) informado por ele.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "key": {
+                                "type": "string",
+                                "description": "Identificador do fato, em português e minúsculo, sem espaços (ex: 'nome', 'data_nascimento')."
+                            },
+                            "value": {
+                                "type": "string",
+                                "description": "O valor do fato, como informado pelo usuário."
+                            }
+                        },
+                        "required": ["key", "value"]
+                    }
+                }
+            }
+        ]
 
-        lines = ["Histórico recente da conversa:"]
+    # Monta as mensagens iniciais, incluindo o histórico recente e fatos permanentes
+    def _build_messages(self, message: str, history: list, known_facts: dict) -> list:
+        system_content = self.instructions
+
+        if known_facts:
+            facts_text = "\n".join(f"- {key}: {value}" for key, value in known_facts.items())
+            system_content += f"\n\nFatos permanentes conhecidos sobre o usuário:\n{facts_text}"
+
+        messages = [{"role": "system", "content": system_content}]
 
         for entry in history:
-            lines.append(f"Senhor: {entry.user_message}")
-            lines.append(f"Jarvis: {entry.ai_response}")
+            messages.append({"role": "user", "content": entry.user_message})
+            messages.append({"role": "assistant", "content": entry.ai_response})
 
-        return "\n".join(lines)
+        messages.append({"role": "user", "content": message})
+        return messages
 
-    def ask(self, message: str, history: list = None) -> str:
+    # Executa a ferramenta pedida pela IA, usando o executor fornecido
+    def _execute_tool_call(self, tool_call, tool_executor: dict) -> str:
+        function_name = tool_call.function.name
+        arguments = json.loads(tool_call.function.arguments or "{}")
+
+        if function_name not in tool_executor:
+            return f"Ferramenta '{function_name}' não encontrada."
+
+        result = tool_executor[function_name](**arguments)
+        return json.dumps(result, ensure_ascii=False)
+
+    def ask(self, message: str, history: list = None, tool_executor: dict = None, known_facts: dict = None) -> str:
         try:
-            context = self._build_context(history or [])
+            messages = self._build_messages(message, history or [], known_facts or {})
+            tool_executor = tool_executor or {}
 
-            full_input = (
-                f"{context}\n\nNova mensagem do Senhor: {message}"
-                if context else message
-            )
+            # Permite várias rodadas de chamadas de ferramenta, até a IA responder com texto
+            max_iterations = 5
 
-            response = self.client.responses.create(
+            for _ in range(max_iterations):
+                response = self.client.chat.completions.create(
+                    model="openai/gpt-oss-20b",
+                    messages=messages,
+                    tools=self.tools
+                )
+
+                choice = response.choices[0]
+
+                if not choice.message.tool_calls:
+                    return choice.message.content or "Não obtive uma resposta válida, senhor."
+
+                messages.append(choice.message)
+
+                for tool_call in choice.message.tool_calls:
+                    result = self._execute_tool_call(tool_call, tool_executor)
+
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": result
+                    })
+
+            # Se esgotar as iterações sem uma resposta de texto, força uma resposta final sem ferramentas
+            final_response = self.client.chat.completions.create(
                 model="openai/gpt-oss-20b",
-                instructions=self.instructions,
-                input=full_input
+                messages=messages
             )
 
-            return response.output_text
+            return final_response.choices[0].message.content or "Não consegui formular uma resposta, senhor."
 
         except Exception as error:
             print("ERRO NA GROQ API:")

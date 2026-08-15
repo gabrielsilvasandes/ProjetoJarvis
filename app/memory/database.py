@@ -27,5 +27,5 @@ Base = declarative_base()
 
 # Cria as tabelas no banco, caso ainda não existam
 def init_db():
-    from app.memory.models import Conversation  # import local evita ciclo
+    from app.memory.models import Conversation, UserFact  # import local evita ciclo
     Base.metadata.create_all(bind=engine)

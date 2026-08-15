@@ -17,6 +17,7 @@ from PySide6.QtMultimedia import (
 from app.core.input import InputHandler
 from app.core.jarvis import Jarvis
 from app.core.greeting import GreetingHandler
+from app.core.alarm_manager import AlarmManager
 
 from app.ui.widgets.input_box import InputBox
 from app.ui.widgets.response_box import ResponseBox
@@ -43,7 +44,11 @@ class MainWindow(QMainWindow):
 
         # Core
         self.input_handler = InputHandler()
-        self.jarvis = Jarvis()
+
+        self.alarm_manager = AlarmManager()
+        self.alarm_manager.alarm_triggered.connect(self._speak_response)
+
+        self.jarvis = Jarvis(alarm_manager=self.alarm_manager)
         self.greeting_handler = GreetingHandler()
         self.recorder = AudioRecorder()
         self.voice_worker = None
@@ -117,7 +122,7 @@ class MainWindow(QMainWindow):
         self.video_sink = QVideoSink()
 
         self.video_audio_output = QAudioOutput()
-        self.video_audio_output.setVolume(0.80)  # fundo mudo
+        self.video_audio_output.setVolume(0.80)
 
         self.video_player = QMediaPlayer()
         self.video_player.setAudioOutput(self.video_audio_output)
@@ -151,7 +156,6 @@ class MainWindow(QMainWindow):
 
         super().paintEvent(event)
 
-    # Toca o áudio de saudação (bom dia / boa tarde / boa noite)
     # Toca a saudação ao abrir, gerada por voz (Fish Audio)
     def _play_greeting(self):
         greeting_text = self.greeting_handler.get_greeting_text()
@@ -164,6 +168,7 @@ class MainWindow(QMainWindow):
         self.response_player.setAudioOutput(self.response_audio_output)
         self.response_player.setSource(QUrl.fromLocalFile(audio_path))
         self.response_audio_output.setVolume(1.0)
+        self.response_player.setPlaybackRate(1.15)  # acelera a fala em 15%
         self.response_player.play()
 
     # Gera e toca a resposta em voz, a partir de um texto já processado
