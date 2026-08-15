@@ -53,6 +53,12 @@ class GroqClient:
             "essas informações naturalmente nas respostas, sem precisar perguntar de novo.\n"
             "\n\n"
             "Uso de ferramentas (obrigatório):\n"
+            "- Sempre que o usuário perguntar sobre notícias, fatos atuais, eventos recentes, "
+            "ou qualquer informação que você não tem certeza — especialmente sobre tecnologia — "
+            "utilize 'search_web' ou 'get_tech_headlines' em vez de responder de memória.\n"
+            "- Sempre que o usuário pedir um cálculo ou conversão de unidades, utilize "
+            "'calculate' ou 'convert_unit' em vez de calcular mentalmente — isso garante "
+            "precisão absoluta.\n"
             "- Quando o usuário pedir para lembrar de algo, adicionar uma tarefa, ou perguntar "
             "o que tem pendente, utilize 'add_task', 'list_tasks' ou 'complete_task' conforme "
             "apropriado.\n"
@@ -139,6 +145,66 @@ class GroqClient:
 
         # Descrição das ferramentas disponíveis para a IA
         self.tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "search_web",
+                    "description": "Busca informações atuais na internet sobre qualquer assunto, notícias, fatos recentes ou dados que você não sabe.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "query": {
+                                "type": "string",
+                                "description": "O termo ou pergunta a ser pesquisada."
+                            }
+                        },
+                        "required": ["query"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "get_tech_headlines",
+                    "description": "Retorna as principais manchetes de tecnologia do dia, relevantes e atuais.",
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "calculate",
+                    "description": "Avalia uma expressão matemática (soma, subtração, multiplicação, divisão, potência, raiz quadrada, etc.).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "expression": {
+                                "type": "string",
+                                "description": "Expressão matemática em notação Python, ex: '15 * 3 + 2' ou 'sqrt(144)'."
+                            }
+                        },
+                        "required": ["expression"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "convert_unit",
+                    "description": "Converte um valor numérico entre unidades de medida (comprimento, peso, volume, temperatura).",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "value": {"type": "number", "description": "O valor numérico a converter."},
+                            "from_unit": {"type": "string",
+                                          "description": "Unidade de origem (ex: 'km', 'kg', 'c', 'milha')."},
+                            "to_unit": {"type": "string",
+                                        "description": "Unidade de destino (ex: 'milhas', 'lb', 'f')."}
+                        },
+                        "required": ["value", "from_unit", "to_unit"]
+                    }
+                }
+            },
             {
                 "type": "function",
                 "function": {

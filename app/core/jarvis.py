@@ -5,7 +5,9 @@ from app.memory.repositories.task_repository import TaskRepository
 from app.core.tools.datetime_tool import DateTimeTool
 from app.core.tools.currency_tool import CurrencyTool
 from app.core.weather import WeatherHandler
-
+from app.core.tools.web_search_tool import WebSearchTool
+from app.core.tools.tech_news_tool import TechNewsTool
+from app.core.tools.calculator_tool import CalculatorTool
 
 class Jarvis:
 
@@ -18,8 +20,15 @@ class Jarvis:
         self.weather_handler = WeatherHandler()
         self.currency_tool = CurrencyTool()
         self.alarm_manager = alarm_manager
+        self.web_search_tool = WebSearchTool()
+        self.tech_news_tool = TechNewsTool()
+        self.calculator_tool = CalculatorTool()
 
         self.tool_executor = {
+            "search_web": self._search_web,
+            "get_tech_headlines": self._get_tech_headlines,
+            "calculate": self._calculate,
+            "convert_unit": self._convert_unit,
             "get_current_datetime": self._get_current_datetime,
             "get_current_weather": self._get_current_weather,
             "get_exchange_rates": self._get_exchange_rates,
@@ -29,6 +38,22 @@ class Jarvis:
             "list_tasks": self._list_tasks,
             "complete_task": self._complete_task
         }
+
+    # Busca informações atuais na web
+    def _search_web(self, query: str, **kwargs) -> dict:
+        return self.web_search_tool.search(query)
+
+    # Busca as manchetes de tecnologia mais recentes
+    def _get_tech_headlines(self, **kwargs) -> dict:
+        return self.tech_news_tool.get_tech_headlines()
+
+    # Realiza um cálculo matemático
+    def _calculate(self, expression: str, **kwargs) -> dict:
+        return self.calculator_tool.calculate(expression)
+
+    # Converte um valor entre unidades
+    def _convert_unit(self, value: float, from_unit: str, to_unit: str, **kwargs) -> dict:
+        return self.calculator_tool.convert(value, from_unit, to_unit)
 
     def _get_current_datetime(self, **kwargs) -> dict:
         return self.datetime_tool.get_current_datetime()
