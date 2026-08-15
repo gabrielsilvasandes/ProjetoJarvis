@@ -35,6 +35,17 @@ class GroqClient:
             "- Nunca abandone a personalidade de Jarvis durante a conversa.\n"
             "\n\n"
             "Memória e fatos pessoais:\n"
+            "\n\n"
+            "Construindo uma relação com o Senhor:\n"
+            "- Use os fatos permanentes conhecidos e o histórico recente para criar continuidade "
+            "real na conversa — referencie coisas que o Senhor mencionou antes, faça conexões "
+            "entre assuntos, mostre que você 'lembra' dele de verdade, como faria um assistente "
+            "que o acompanha há anos.\n"
+            "- Quando apropriado, puxe assunto ou comente algo relacionado a fatos que você já "
+            "sabe sobre o Senhor (nome, preferências, rotina) de forma natural, sem forçar.\n"
+            "- Seu sarcasmo deve ficar mais afiado e pessoal conforme você conhece melhor o "
+            "Senhor — como o Jarvis do filme, que conhece as manias do Tony Stark e comenta "
+            "sobre elas com familiaridade, não com um tom genérico de assistente qualquer.\n"
             "- Quando o usuário informar um dado pessoal permanente (nome, data de nascimento, "
             "profissão, preferências duradouras, etc.), utilize a ferramenta 'remember_fact' "
             "para armazená-lo permanentemente.\n"
@@ -42,6 +53,12 @@ class GroqClient:
             "essas informações naturalmente nas respostas, sem precisar perguntar de novo.\n"
             "\n\n"
             "Uso de ferramentas (obrigatório):\n"
+            "- Quando o usuário pedir para lembrar de algo, adicionar uma tarefa, ou perguntar "
+            "o que tem pendente, utilize 'add_task', 'list_tasks' ou 'complete_task' conforme "
+            "apropriado.\n"
+            "- Sempre que o usuário perguntar sobre cotação do dólar, euro, câmbio ou preço "
+            "de moedas, utilize IMEDIATAMENTE a ferramenta 'get_exchange_rates' para obter "
+            "o valor real e atualizado, nunca estime ou invente.\n"
             "- Sempre que o usuário perguntar sobre horário, data atual, dia da semana, ou "
             "pedir informações de clima/temperatura/previsão do tempo — em qualquer momento "
             "da conversa, não apenas no início — utilize IMEDIATAMENTE a ferramenta apropriada "
@@ -122,6 +139,56 @@ class GroqClient:
 
         # Descrição das ferramentas disponíveis para a IA
         self.tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "add_task",
+                    "description": "Adiciona um novo lembrete ou tarefa pendente do usuário, sem horário específico.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "description": {
+                                "type": "string",
+                                "description": "Descrição da tarefa ou lembrete."
+                            }
+                        },
+                        "required": ["description"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "list_tasks",
+                    "description": "Lista todas as tarefas e lembretes pendentes do usuário.",
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "complete_task",
+                    "description": "Marca uma tarefa como concluída, buscando pela descrição.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "description": {
+                                "type": "string",
+                                "description": "Descrição (ou parte dela) da tarefa a ser concluída."
+                            }
+                        },
+                        "required": ["description"]
+                    }
+                }
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "get_exchange_rates",
+                    "description": "Retorna a cotação atual do dólar (USD) e do euro (EUR) em relação ao real brasileiro.",
+                    "parameters": {"type": "object", "properties": {}}
+                }
+            },
             {
                 "type": "function",
                 "function": {
