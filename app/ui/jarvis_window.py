@@ -126,9 +126,6 @@ class MainWindow(QMainWindow):
         # Toca a saudação ao abrir
         self._play_greeting()
 
-        # Coloca a janela em tela cheia
-        self.showFullScreen()
-
     # Permite sair da tela cheia pressionando Esc
     def keyPressEvent(self, event):
         if event.key() == Qt.Key.Key_Escape:
