@@ -29,12 +29,14 @@ from app.ui.workers.tts_worker import TTSWorker
 from app.ui.workers.text_worker import TextWorker
 
 from app.voice.audio_recorder import AudioRecorder
-
+from app.ui.widgets.camera_view import CameraView
 
 class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
+
+        self.camera_view = None
 
         # Configurações da janela
         self.setWindowTitle("Jarvis")
@@ -112,12 +114,21 @@ class MainWindow(QMainWindow):
             self.on_stop_speech_click
         )
 
+        # Botão de câmera (visão computacional)
+        self.camera_button = QPushButton("📷")
+        self.camera_button.setFixedSize(48, 48)
+
+        self.camera_button.clicked.connect(
+            self.on_camera_click
+        )
+
         input_layout = QHBoxLayout()
 
         input_layout.addStretch()
         input_layout.addWidget(self.text_input)
         input_layout.addWidget(self.mic_button)
         input_layout.addWidget(self.stop_speech_button)
+        input_layout.addWidget(self.camera_button)
         input_layout.addStretch()
 
         self.main_layout.addLayout(input_layout)
@@ -210,6 +221,12 @@ class MainWindow(QMainWindow):
     def _set_inputs_enabled(self, enabled: bool):
         self.text_input.setEnabled(enabled)
         self.mic_button.setEnabled(enabled)
+
+    # Abre a janela de visão computacional (câmera + reconhecimento de gestos)
+    def on_camera_click(self):
+        self.camera_view = CameraView(self)
+        self.camera_view.start()
+        self.camera_view.show()
 
     # Inicia ou finaliza a gravação de voz do usuário
     def on_mic_click(self):
