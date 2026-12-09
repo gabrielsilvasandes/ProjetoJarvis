@@ -20,7 +20,7 @@ Projeto desenvolvido por **Gabriel Silva Sandes** durante o curso Técnico em In
 
 - **Python**
 - **Qt (Qt Creator)** para a interface, desenvolvido no **PyCharm**
-- **Duas APIs de IA:** [nome da API 1] e [nome da API 2]
+- **Duas APIs de IA:** [Fish Audio] e [Groq]
 - **Git e GitHub** para controle de versão
 - **Claude (IA)** como ferramenta de apoio durante o desenvolvimento
 
@@ -35,39 +35,6 @@ ProjetoJarvis/
 ├── LICENSE            # licença MIT
 └── README.md
 ```
-
-## Como executar
-
-**Requisitos**
-- Windows (os alarmes usam recursos do sistema)
-- Python [versão]
-- Microfone e caixas de som
-- Chaves das APIs de IA usadas pelo projeto
-
-**Passo a passo**
-
-1. Clone o repositório:
-   ```bash
-   git clone https://github.com/gabrielsilvasandes/ProjetoJarvis.git
-   cd ProjetoJarvis
-   ```
-2. (Recomendado) Crie e ative um ambiente virtual:
-   ```bash
-   python -m venv venv
-   venv\Scripts\activate
-   ```
-3. Instale as dependências:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Configure suas chaves de API: [explique onde colocar, por exemplo arquivo `.env` ou variável de ambiente].
-5. Execute:
-   ```bash
-   python main.py
-   ```
-
-> **Atenção:** nunca envie suas chaves de API para o GitHub. Mantenha-as em um arquivo ignorado pelo Git (como `.env` listado no `.gitignore`).
-
 ## Autoria e contexto
 
 - O código foi **desenvolvido por mim**, Gabriel Silva Sandes.
@@ -80,5 +47,5 @@ Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE).
 
 ## Contato
 
-- LinkedIn: [Gabriel Silva Sandes](https://www.linkedin.com/in/gabriel-silvasandes-9758a6386)
+- LinkedIn: [Gabriel Silva Sandes](https://www.linkedin.com/in/gabriel-silva-sandes-9758a6386/)
 - GitHub: [gabrielsilvasandes](https://github.com/gabrielsilvasandes)
